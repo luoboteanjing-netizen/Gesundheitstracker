@@ -1,0 +1,294 @@
+<!DOCTYPE html>
+<html lang="de">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Blutdruck-Tagebuch</title>
+<style>
+:root{--bg:#eef3f1;--card:#fff;--ink:#12343b;--mute:#5c7378;--line:#d3dedb;--acc:#0f6b6b;--acc2:#e3f1ef;--warn:#b3402a;color-scheme:light}
+@media(prefers-color-scheme:dark){:root{--bg:#0f1c1e;--card:#18292c;--ink:#e6f0ee;--mute:#92aaa8;--line:#2c4245;--acc:#4fc3b8;--acc2:#1d3a3c;--warn:#f08a74;color-scheme:dark}}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--ink);font:18px/1.45 Verdana,"Segoe UI",system-ui,sans-serif}
+main{max-width:720px;margin:0 auto;padding:12px 14px 40px}
+h1{font-size:1.3rem;margin:10px 0 8px}h2{font-size:1.1rem;margin:0 0 10px}
+nav{display:flex;gap:6px;position:sticky;top:0;background:var(--bg);padding:8px 0;z-index:5}
+nav button{flex:1;padding:12px 4px;font:inherit;font-size:.9rem;border:2px solid var(--line);background:var(--card);color:var(--ink);border-radius:10px;cursor:pointer}
+nav button.on{background:var(--acc);border-color:var(--acc);color:var(--bg);font-weight:bold}
+.card{background:var(--card);border:1px solid var(--line);border-radius:14px;padding:16px;margin:12px 0}
+label{display:block;font-size:.85rem;color:var(--mute);margin:0 0 4px}
+input,select{font:inherit;color:var(--ink);background:var(--bg);border:2px solid var(--line);border-radius:10px;padding:10px;width:100%}
+input:focus,select:focus,button:focus-visible{outline:3px solid var(--acc);outline-offset:1px}
+.big input{font-size:2rem;text-align:center;font-weight:bold;padding:12px 4px}
+.row{display:grid;grid-template-columns:repeat(3,1fr);gap:10px}
+.row2{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+.btn{font:inherit;font-weight:bold;padding:14px 18px;border-radius:10px;border:0;background:var(--acc);color:var(--bg);cursor:pointer;width:100%;margin-top:12px}
+.btn.sec{background:var(--acc2);color:var(--ink);border:2px solid var(--line)}
+.btn.sm{width:auto;padding:8px 12px;margin:0;font-size:.85rem}
+.hint{color:var(--mute);font-size:.85rem;margin:8px 0 0}
+.bmi{font-size:1.1rem;margin-top:10px;font-weight:bold}
+.item{display:flex;justify-content:space-between;align-items:center;gap:8px;padding:10px 0;border-bottom:1px solid var(--line)}
+.item:last-child{border:0}.item small{color:var(--mute);display:block}
+table{width:100%;border-collapse:collapse;font-size:.9rem}th,td{padding:7px 4px;text-align:right;border-bottom:1px solid var(--line)}th:first-child,td:first-child{text-align:left}th{color:var(--mute);font-weight:normal}
+.bar{display:flex;height:16px;border-radius:8px;overflow:hidden;margin:6px 0}
+.leg{display:flex;flex-wrap:wrap;gap:4px 14px;font-size:.8rem;color:var(--mute);margin-top:4px}
+.leg i{display:inline-block;width:11px;height:11px;border-radius:3px;margin-right:5px;vertical-align:-1px}
+svg{width:100%;height:auto;display:block}svg text{fill:var(--mute);font-size:11px}
+.banner{background:var(--acc);color:var(--bg);border-radius:12px;padding:12px 14px;margin:10px 0;font-weight:bold;display:flex;justify-content:space-between;gap:8px;align-items:center}
+.banner button{background:none;border:2px solid var(--bg);color:var(--bg);border-radius:8px;padding:4px 10px;font:inherit;cursor:pointer}
+#toast{position:fixed;left:50%;bottom:22px;transform:translateX(-50%);background:var(--ink);color:var(--bg);padding:12px 18px;border-radius:12px;opacity:0;pointer-events:none;transition:opacity .2s;z-index:9;max-width:90%}
+#toast.on{opacity:1}
+.pg{display:none}.pg.on{display:block}
+.empty{color:var(--mute)}
+</style>
+</head>
+<body>
+<main>
+<h1>Blutdruck-Tagebuch</h1>
+<div id="banner"></div>
+<nav id="nav">
+ <button data-t="messen" class="on">Messen</button><button data-t="verlauf">Verlauf</button><button data-t="statistik">Statistik</button><button data-t="einst">Einstellungen</button>
+</nav>
+
+<section id="messen" class="pg on">
+ <div class="card">
+  <h2>Blutdruck und Puls</h2><form id="bpf" autocomplete="off">
+  <div class="row big">
+   <div><label for="sys">Systolisch</label><input id="sys" inputmode="numeric" autocomplete="off" enterkeyhint="next"></div>
+   <div><label for="dia">Diastolisch</label><input id="dia" inputmode="numeric" autocomplete="off" enterkeyhint="next"></div>
+   <div><label for="pul">Puls</label><input id="pul" inputmode="numeric" autocomplete="off" enterkeyhint="done"></div>
+  </div>
+  <p class="hint">Mit Enter zum nächsten Feld. Enter im Pulsfeld speichert.</p>
+  <details style="margin-top:10px"><summary>Zeitpunkt ändern</summary><label for="when" style="margin-top:8px">Datum und Uhrzeit</label><input id="when" type="datetime-local"></details>
+  <button class="btn" id="saveBP" type="submit">Messung speichern</button></form>
+ </div>
+ <div class="card">
+  <h2>Körperdaten</h2>
+  <div class="row2">
+   <div><label for="w">Gewicht (kg)</label><input id="w" inputmode="decimal" autocomplete="off"></div>
+   <div><label for="h">Körpergröße (cm)</label><input id="h" inputmode="numeric" autocomplete="off"></div>
+  </div>
+  <div class="bmi" id="bmi">BMI: –</div>
+  <button class="btn sec" id="saveBody">Körperdaten speichern</button>
+ </div>
+ <div class="card"><h2>Zuletzt gespeichert</h2><div id="recent"></div></div>
+</section>
+
+<section id="verlauf" class="pg"><div class="card"><h2>Alle Einträge</h2><div id="list"></div></div></section>
+
+<section id="statistik" class="pg">
+ <div class="card"><label for="per">Zeitraum</label>
+  <select id="per"><option value="7">Letzte 7 Tage</option><option value="30" selected>Letzte 30 Tage</option><option value="90">Letzte 90 Tage</option><option value="0">Alle Daten</option></select></div>
+ <div id="stats"></div>
+</section>
+
+<section id="einst" class="pg">
+ <div class="card">
+  <h2>Erinnerungen</h2>
+  <div id="times"></div>
+  <div class="row2" style="margin-top:10px"><input type="time" id="newTime" value="12:00"><button class="btn sec sm" id="addTime" style="width:100%">Uhrzeit hinzufügen</button></div>
+  <button class="btn sec" id="perm">Benachrichtigungen erlauben</button>
+  <button class="btn" id="ics">Kalenderdatei (.ics) herunterladen</button>
+  <p class="hint">Die App erinnert nur, solange sie geöffnet ist. Die Kalenderdatei importierst du einmal in deinen Handy-Kalender, dann klingelt die Erinnerung auch bei geschlossenem Browser.</p>
+ </div>
+ <div class="card">
+  <h2>Daten sichern</h2>
+  <button class="btn" id="csv">Alle Daten als CSV speichern</button>
+  <button class="btn sec" id="imp">CSV importieren</button>
+  <input type="file" id="file" accept=".csv,text/csv" hidden>
+  <p class="hint" id="bk"></p>
+  <p class="hint">Die Daten liegen nur in diesem Browser. Wenn du Browserdaten löschst, sind sie weg, deshalb regelmäßig sichern.</p>
+ </div>
+ <p class="hint">Die Einordnung der Werte ist eine Orientierung und keine Diagnose. Bei Fragen sprich mit deinem Arzt.</p>
+</section>
+</main>
+<div id="toast"></div>
+
+<script>
+const $=s=>document.querySelector(s),$$=s=>[...document.querySelectorAll(s)];
+let D={m:[],k:[],times:['07:00','19:00'],h:'',exp:0};
+try{Object.assign(D,JSON.parse(localStorage.getItem('bp1')||'{}'))}catch(e){}
+const save=()=>{try{localStorage.setItem('bp1',JSON.stringify(D))}catch(e){toast('Speichern im Browser nicht möglich')}};
+const DAY=864e5,pad=n=>String(n).padStart(2,'0');
+const fd=t=>new Date(t).toLocaleDateString('de-DE'),ft=t=>new Date(t).toLocaleTimeString('de-DE',{hour:'2-digit',minute:'2-digit'});
+const fmt=(v,n=0)=>v==null||isNaN(v)?'–':v.toLocaleString('de-DE',{minimumFractionDigits:n,maximumFractionDigits:n});
+const zone=t=>{const h=new Date(t).getHours();return h<12?'Morgens':h<18?'Mittags':'Abends'};
+let tt;function toast(m){const e=$('#toast');e.textContent=m;e.classList.add('on');clearTimeout(tt);tt=setTimeout(()=>e.classList.remove('on'),2600)}
+const bmiOf=(w,h)=>w/((h/100)**2);
+const bmiCat=b=>b<18.5?'Untergewicht':b<25?'Normalgewicht':b<30?'Übergewicht':'Adipositas';
+const CATS=[['Optimal','#2a9d8f'],['Normal','#7fb77e'],['Hochnormal','#e0b43a'],['Erhöht (Grad 1)','#e08a3a'],['Erhöht (Grad 2)','#d0583a'],['Stark erhöht (Grad 3)','#8e2a3a']];
+const catBP=(s,d)=>{const a=s<120?0:s<130?1:s<140?2:s<160?3:s<180?4:5,b=d<80?0:d<85?1:d<90?2:d<100?3:d<110?4:5;return Math.max(a,b)};
+
+/* Tabs */
+$('#nav').onclick=e=>{const t=e.target.dataset.t;if(!t)return;$$('nav button').forEach(b=>b.classList.toggle('on',b.dataset.t===t));$$(".pg").forEach(s=>s.classList.toggle('on',s.id===t));render();if(t==='messen')$('#sys').focus()};
+
+/* Eingabe: Enter-Ablauf */
+const nextOf={sys:'dia',dia:'pul'};
+function go(id){
+ if(!$('#'+id).value.trim())return;
+ if(nextOf[id])$('#'+nextOf[id]).focus();
+ else if($('#sys').value&&$('#dia').value)saveBP();
+}
+['sys','dia','pul'].forEach(id=>{
+ const el=$('#'+id);
+ /* PC-Enter sowie Enter/Weiter/Fertig auf Handy-Tastaturen */
+ el.addEventListener('keydown',e=>{if(e.key==='Enter'||e.keyCode===13||e.key==='Go'||e.key==='Next'||e.key==='Done'){e.preventDefault();go(id)}});
+ el.addEventListener('beforeinput',e=>{if(e.inputType==='insertLineBreak'){e.preventDefault();go(id)}});
+ /* Fallback: Die Weiter-Taste mancher Tastaturen löst nur "change" aus.
+    Weiter springen nur, wenn der Fokus nicht absichtlich woanders hin gesetzt wurde. */
+ el.addEventListener('input',()=>{
+  const v=el.value.replace(/\D/g,'');if(el.value!==v)el.value=v;
+  /* automatisch weiter, sobald der Wert vollständig sein muss */
+  const done=v.length>=3||(v.length===2&&(id==='dia'?+v>=20:+v[0]>=3));
+  if(!done)return;
+  if(id==='pul')$('#saveBP').focus();else $('#'+nextOf[id]).focus();
+ });
+ el.addEventListener('change',()=>setTimeout(()=>{
+  const a=document.activeElement;
+  if(a===document.body||a===el)go(id);
+ },0));
+});
+$('#bpf').onsubmit=e=>{e.preventDefault();saveBP()};
+function saveBP(){
+ const s=+$('#sys').value,d=+$('#dia').value,p=+$('#pul').value;
+ if(!s||!d||!p){toast('Bitte alle drei Werte eingeben');return}
+ if((s<=d||s<60||s>260||d<30||d>160||p<30||p>220)&&!confirm('Diese Werte sind ungewöhnlich ('+s+'/'+d+', Puls '+p+'). Trotzdem speichern?')){toast('Nicht gespeichert: Werte wirken ungewöhnlich');return}
+ const w=$('#when').value,t=w?new Date(w).getTime():Date.now();
+ D.m.push({t,s,d,p,z:zone(t)});save();
+ ['sys','dia','pul','when'].forEach(i=>$('#'+i).value='');
+ toast('Gespeichert: '+s+'/'+d+', Puls '+p);render();$('#sys').focus();
+}
+function bodyUpd(){const w=parseFloat($('#w').value.replace(',','.')),h=+$('#h').value;
+ $('#bmi').textContent=w&&h?'BMI: '+fmt(bmiOf(w,h),1)+' ('+bmiCat(bmiOf(w,h))+')':'BMI: –'}
+$('#w').oninput=$('#h').oninput=bodyUpd;
+$('#saveBody').onclick=()=>{
+ const w=parseFloat($('#w').value.replace(',','.')),h=+$('#h').value;
+ if(!w||!h){toast('Bitte Gewicht und Größe eingeben');return}
+ if((w<20||w>300||h<100||h>230)&&!confirm('Gewicht oder Größe wirken ungewöhnlich. Trotzdem speichern?'))return;
+ const now=Date.now(),day=fd(now);
+ D.k=D.k.filter(k=>fd(k.t)!==day);
+ D.k.push({t:now,w,h,b:+bmiOf(w,h).toFixed(2)});D.h=h;save();
+ toast('Körperdaten gespeichert');render();
+};
+function fillBody(){
+ const last=[...D.k].sort((a,b)=>b.t-a.t)[0];
+ if(document.activeElement!==$('#w'))$('#w').value=last?String(last.w).replace('.',','):'';
+ if(document.activeElement!==$('#h'))$('#h').value=last?last.h:(D.h||'');
+ bodyUpd();
+}
+
+/* Listen */
+const merged=()=>[...D.m.map(x=>({...x,ty:'m'})),...D.k.map(x=>({...x,ty:'k'}))].sort((a,b)=>b.t-a.t);
+const line=x=>x.ty==='m'?`<b>${x.s}/${x.d}</b> mmHg, Puls ${x.p}`:`<b>${fmt(x.w,1)} kg</b>, ${x.h} cm, BMI ${fmt(x.b,1)}`;
+function rows(arr,del){return arr.length?arr.map(x=>`<div class="item"><div>${line(x)}<small>${fd(x.t)}, ${ft(x.t)} Uhr${x.ty==='m'?', '+x.z:''}</small></div>${del?`<button class="btn sec sm" data-ty="${x.ty}" data-t="${x.t}">Löschen</button>`:''}</div>`).join(''):'<p class="empty">Noch keine Einträge. Gib oben deine erste Messung ein.</p>'}
+$('#list').onclick=e=>{const b=e.target.closest('button');if(!b)return;
+ if(!confirm('Diesen Eintrag löschen?'))return;
+ const ty=b.dataset.ty,t=+b.dataset.t;
+ if(ty==='m')D.m=D.m.filter(x=>x.t!==t);else D.k=D.k.filter(x=>x.t!==t);
+ save();render();toast('Gelöscht')};
+
+/* Statistik */
+const agg=a=>a.length?{n:a.length,avg:a.reduce((s,v)=>s+v,0)/a.length,min:Math.min(...a),max:Math.max(...a)}:null;
+function mavg(pts){return pts.map(([t])=>{const w=pts.filter(q=>q[0]<=t&&q[0]>t-7*DAY);return[t,w.reduce((s,q)=>s+q[1],0)/w.length]})}
+function chart(series,dec=0){
+ const all=series.flatMap(s=>s.pts);if(!all.length)return'<p class="empty">Keine Daten im Zeitraum.</p>';
+ const W=600,H=190;let t0=Math.min(...all.map(p=>p[0])),t1=Math.max(...all.map(p=>p[0])),v0=Math.min(...all.map(p=>p[1])),v1=Math.max(...all.map(p=>p[1]));
+ if(t1===t0)t1=t0+DAY;if(v1===v0){v0-=1;v1+=1}const pd=(v1-v0)*.1;v0-=pd;v1+=pd;
+ const x=t=>44+(t-t0)/(t1-t0)*(W-56),y=v=>H-26-(v-v0)/(v1-v0)*(H-42);
+ let g=`<line x1="44" x2="${W-12}" y1="${y(v0)}" y2="${y(v0)}" stroke="var(--line)"/><line x1="44" x2="${W-12}" y1="${y(v1)}" y2="${y(v1)}" stroke="var(--line)"/>
+ <text x="40" y="${y(v1)+4}" text-anchor="end">${fmt(v1,dec)}</text><text x="40" y="${y(v0)+4}" text-anchor="end">${fmt(v0,dec)}</text>
+ <text x="44" y="${H-6}">${fd(t0)}</text><text x="${W-12}" y="${H-6}" text-anchor="end">${fd(t1)}</text>`;
+ series.forEach(s=>{
+  g+=s.pts.map(p=>`<circle cx="${x(p[0])}" cy="${y(p[1])}" r="3" fill="${s.c}" opacity=".4"/>`).join('');
+  if(s.pts.length>1)g+=`<polyline fill="none" stroke="${s.c}" stroke-width="2.5" stroke-linejoin="round" points="${mavg(s.pts).map(p=>x(p[0])+','+y(p[1])).join(' ')}"/>`});
+ return`<svg viewBox="0 0 ${W} ${H}" role="img">${g}</svg><div class="leg">${series.map(s=>`<span><i style="background:${s.c}"></i>${s.n}</span>`).join('')}<span>Punkte: Messungen, Linie: 7-Tage-Durchschnitt</span></div>`;
+}
+function stats(){
+ const days=+$('#per').value,c=days?Date.now()-days*DAY:0;
+ const m=D.m.filter(x=>x.t>=c).sort((a,b)=>a.t-b.t),k=D.k.filter(x=>x.t>=c).sort((a,b)=>a.t-b.t);
+ if(!m.length&&!k.length){$('#stats').innerHTML='<div class="card"><p class="empty">Im gewählten Zeitraum gibt es keine Daten.</p></div>';return}
+ const defs=[['Systolisch',m.map(x=>x.s),0],['Diastolisch',m.map(x=>x.d),0],['Puls',m.map(x=>x.p),0],['Pulsdruck',m.map(x=>x.s-x.d),0],['Gewicht (kg)',k.map(x=>x.w),1],['BMI',k.map(x=>x.b),1]];
+ let h=`<div class="card"><h2>Kennzahlen</h2><table><tr><th></th><th>Ø</th><th>Min</th><th>Max</th><th>Anz.</th></tr>`+
+  defs.map(([n,a,d])=>{const g=agg(a);return g?`<tr><td>${n}</td><td>${fmt(g.avg,d)}</td><td>${fmt(g.min,d)}</td><td>${fmt(g.max,d)}</td><td>${g.n}</td></tr>`:''}).join('')+`</table>`;
+ if(k.length>1)h+=`<p class="hint">Gewichtsänderung im Zeitraum: <b>${fmt(k[k.length-1].w-k[0].w,1)} kg</b></p>`;
+ h+=`</div>`;
+ if(m.length){
+  const z=n=>{const a=m.filter(x=>x.z===n);return a.length?`<tr><td>${n}</td><td>${fmt(agg(a.map(x=>x.s)).avg)}/${fmt(agg(a.map(x=>x.d)).avg)}</td><td>${fmt(agg(a.map(x=>x.p)).avg)}</td><td>${a.length}</td></tr>`:''};
+  h+=`<div class="card"><h2>Tageszeiten</h2><table><tr><th></th><th>Ø Blutdruck</th><th>Ø Puls</th><th>Anz.</th></tr>${z('Morgens')}${z('Mittags')}${z('Abends')}</table></div>`;
+  const cnt=CATS.map(()=>0);m.forEach(x=>cnt[catBP(x.s,x.d)]++);
+  h+=`<div class="card"><h2>Einordnung der Messungen</h2><div class="bar">${cnt.map((n,i)=>n?`<div style="flex:${n};background:${CATS[i][1]}"></div>`:'').join('')}</div><div class="leg">${cnt.map((n,i)=>n?`<span><i style="background:${CATS[i][1]}"></i>${CATS[i][0]}: ${n} (${Math.round(n/m.length*100)} %)</span>`:'').join('')}</div></div>`;
+  h+=`<div class="card"><h2>Blutdruck im Verlauf</h2>${chart([{n:'Systolisch',c:'#2f6fc0',pts:m.map(x=>[x.t,x.s])},{n:'Diastolisch',c:'#2a9d8f',pts:m.map(x=>[x.t,x.d])}])}</div>`;
+  h+=`<div class="card"><h2>Puls im Verlauf</h2>${chart([{n:'Puls',c:'#c98a0b',pts:m.map(x=>[x.t,x.p])}])}</div>`;
+ }
+ if(k.length){
+  h+=`<div class="card"><h2>Gewicht im Verlauf</h2>${chart([{n:'Gewicht (kg)',c:'#8a5cc0',pts:k.map(x=>[x.t,x.w])}],1)}</div>`;
+  h+=`<div class="card"><h2>BMI im Verlauf</h2>${chart([{n:'BMI',c:'#c0507a',pts:k.map(x=>[x.t,x.b])}],1)}</div>`;
+ }
+ $('#stats').innerHTML=h;
+}
+$('#per').onchange=stats;
+
+/* Erinnerungen */
+function timesUI(){
+ D.times.sort();
+ $('#times').innerHTML=D.times.length?D.times.map((t,i)=>`<div class="item"><b>${t} Uhr</b><button class="btn sec sm" data-i="${i}">Entfernen</button></div>`).join(''):'<p class="empty">Keine Erinnerungszeiten eingestellt.</p>';
+}
+$('#times').onclick=e=>{const i=e.target.dataset.i;if(i==null)return;D.times.splice(+i,1);save();timesUI();toast('Entfernt')};
+$('#addTime').onclick=()=>{const v=$('#newTime').value;if(!v)return;if(!D.times.includes(v))D.times.push(v);save();timesUI()};
+$('#perm').onclick=async()=>{if(!('Notification' in window)){toast('Dieser Browser unterstützt keine Benachrichtigungen');return}
+ const r=await Notification.requestPermission();toast(r==='granted'?'Benachrichtigungen erlaubt':'Nicht erlaubt')};
+const fired=new Set();
+function check(){
+ const n=new Date(),hm=pad(n.getHours())+':'+pad(n.getMinutes()),key=fd(n)+hm;
+ if(D.times.includes(hm)&&!fired.has(key)){fired.add(key);
+  banner('Zeit zum Messen ('+hm+' Uhr)');
+  try{if(Notification.permission==='granted')new Notification('Blutdruck messen',{body:'Es ist '+hm+' Uhr.'})}catch(e){}}
+}
+function banner(msg){$('#banner').innerHTML=`<div class="banner"><span>${msg}</span><button onclick="this.parentNode.remove()">OK</button></div>`}
+setInterval(check,15000);
+$('#ics').onclick=()=>{
+ if(!D.times.length){toast('Erst Uhrzeiten hinzufügen');return}
+ const n=new Date(),d0=n.getFullYear()+pad(n.getMonth()+1)+pad(n.getDate()),st=n.getFullYear()+pad(n.getMonth()+1)+pad(n.getDate())+'T'+pad(n.getHours())+pad(n.getMinutes())+'00';
+ let s=['BEGIN:VCALENDAR','VERSION:2.0','PRODID:-//Blutdruck-Tagebuch//DE','CALSCALE:GREGORIAN'];
+ D.times.forEach((t,i)=>{const hm=t.replace(':','')+'00';
+  s.push('BEGIN:VEVENT','UID:bp'+i+'-'+d0+'@blutdruck-tagebuch','DTSTAMP:'+st+'Z'.replace('Z',''),'DTSTART:'+d0+'T'+hm,'DTEND:'+d0+'T'+hm,'RRULE:FREQ=DAILY','SUMMARY:Blutdruck messen','BEGIN:VALARM','ACTION:DISPLAY','DESCRIPTION:Blutdruck messen','TRIGGER:PT0M','END:VALARM','END:VEVENT')});
+ s.push('END:VCALENDAR');dl('blutdruck-erinnerungen.ics',s.join('\r\n'),'text/calendar');
+ toast('Datei heruntergeladen: im Kalender öffnen oder importieren');
+};
+
+/* CSV */
+function dl(name,txt,type){const a=document.createElement('a');a.href=URL.createObjectURL(new Blob([txt],{type:type+';charset=utf-8'}));a.download=name;document.body.appendChild(a);a.click();a.remove()}
+const nm=v=>String(v).replace('.',',');
+$('#csv').onclick=()=>{
+ if(!D.m.length&&!D.k.length){toast('Noch keine Daten vorhanden');return}
+ const r=['Typ;Datum;Uhrzeit;Systolisch;Diastolisch;Puls;Tageszeit;Gewicht;Groesse;BMI'];
+ [...merged()].reverse().forEach(x=>{const d=fd(x.t),t=ft(x.t);
+  r.push(x.ty==='m'?['Blutdruck',d,t,x.s,x.d,x.p,x.z,'','',''].join(';'):['Körper',d,t,'','','','',nm(x.w),x.h,nm(x.b)].join(';'))});
+ dl('blutdruck-daten-'+new Date().toISOString().slice(0,10)+'.csv','\ufeff'+r.join('\r\n'),'text/csv');
+ D.exp=Date.now();save();bk();toast('CSV gespeichert');
+};
+$('#imp').onclick=()=>$('#file').click();
+$('#file').onchange=async e=>{
+ const f=e.target.files[0];if(!f)return;
+ const L=(await f.text()).replace(/^\ufeff/,'').split(/\r?\n/).filter(Boolean).slice(1);let a=0;
+ const num=v=>parseFloat(String(v).replace(',','.'));
+ L.forEach(l=>{const c=l.split(';');const dm=(c[1]||'').match(/(\d+)\.(\d+)\.(\d+)/),tm=(c[2]||'').match(/(\d+):(\d+)/);if(!dm||!tm)return;
+  const t=new Date(+dm[3],dm[2]-1,+dm[1],+tm[1],+tm[2]).getTime();
+  if(c[0]==='Blutdruck'&&!D.m.some(x=>x.t===t)){D.m.push({t,s:+c[3],d:+c[4],p:+c[5],z:c[6]||zone(t)});a++}
+  else if(c[0]==='Körper'&&!D.k.some(x=>x.t===t)){D.k.push({t,w:num(c[7]),h:+c[8],b:num(c[9])});a++}});
+ save();render();e.target.value='';toast(a+' Einträge importiert');
+};
+function bk(){$('#bk').textContent=D.exp?'Letzte Sicherung: '+fd(D.exp)+' (vor '+Math.floor((Date.now()-D.exp)/DAY)+' Tagen)':'Noch keine Sicherung erstellt.'}
+
+/* Render */
+function render(){
+ const r=merged();
+ $('#recent').innerHTML=rows(r.slice(0,3),false);
+ $('#list').innerHTML=rows(r,true);
+ fillBody();stats();timesUI();bk();
+ const td=fd(Date.now());
+ if(!D.m.some(x=>fd(x.t)===td)&&!$('#banner').innerHTML)banner('Heute noch keine Blutdruckmessung');
+}
+render();$('#sys').focus();check();
+</script>
+</body>
+</html>
