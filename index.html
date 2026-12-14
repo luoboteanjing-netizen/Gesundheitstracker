@@ -3,6 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; style-src 'unsafe-inline'; script-src 'unsafe-inline'; base-uri 'none'; form-action 'none'">
 <title>Blutdruck-Tagebuch</title>
 <style>
 :root{--bg:#eef3f1;--card:#fff;--ink:#12343b;--mute:#5c7378;--line:#d3dedb;--acc:#0f6b6b;--acc2:#e3f1ef;--warn:#b3402a;color-scheme:light}
@@ -33,8 +34,6 @@ table{width:100%;border-collapse:collapse;font-size:.9rem}th,td{padding:7px 4px;
 .leg{display:flex;flex-wrap:wrap;gap:4px 14px;font-size:.8rem;color:var(--mute);margin-top:4px}
 .leg i{display:inline-block;width:11px;height:11px;border-radius:3px;margin-right:5px;vertical-align:-1px}
 svg{width:100%;height:auto;display:block}svg text{fill:var(--mute);font-size:11px}
-.banner{background:var(--acc);color:var(--bg);border-radius:12px;padding:12px 14px;margin:10px 0;font-weight:bold;display:flex;justify-content:space-between;gap:8px;align-items:center}
-.banner button{background:none;border:2px solid var(--bg);color:var(--bg);border-radius:8px;padding:4px 10px;font:inherit;cursor:pointer}
 #toast{position:fixed;left:50%;bottom:22px;transform:translateX(-50%);background:var(--ink);color:var(--bg);padding:12px 18px;border-radius:12px;opacity:0;pointer-events:none;transition:opacity .2s;z-index:9;max-width:90%}
 #toast.on{opacity:1}
 .pg{display:none}.pg.on{display:block}
@@ -44,9 +43,8 @@ svg{width:100%;height:auto;display:block}svg text{fill:var(--mute);font-size:11p
 <body>
 <main>
 <h1>Blutdruck-Tagebuch</h1>
-<div id="banner"></div>
-<nav id="nav">
- <button data-t="messen" class="on">Messen</button><button data-t="verlauf">Verlauf</button><button data-t="statistik">Statistik</button><button data-t="einst">Einstellungen</button>
+<nav id="nav" role="tablist" aria-label="Bereiche">
+ <button data-t="messen" class="on" role="tab" aria-selected="true">Messen</button><button data-t="verlauf" role="tab" aria-selected="false">Verlauf</button><button data-t="statistik" role="tab" aria-selected="false">Statistik</button><button data-t="einst" role="tab" aria-selected="false">Einstellungen</button>
 </nav>
 
 <section id="messen" class="pg on">
@@ -69,6 +67,7 @@ svg{width:100%;height:auto;display:block}svg text{fill:var(--mute);font-size:11p
   </div>
   <div class="bmi" id="bmi">BMI: –</div>
   <button class="btn sec" id="saveBody">Körperdaten speichern</button>
+  <p class="hint">Pro Tag wird ein Körperdaten-Eintrag gespeichert. Erneutes Speichern am selben Tag ersetzt den Eintrag. Der BMI gilt nur für Erwachsene.</p>
  </div>
  <div class="card"><h2>Zuletzt gespeichert</h2><div id="recent"></div></div>
 </section>
@@ -79,16 +78,16 @@ svg{width:100%;height:auto;display:block}svg text{fill:var(--mute);font-size:11p
  <div class="card"><label for="per">Zeitraum</label>
   <select id="per"><option value="7">Letzte 7 Tage</option><option value="30" selected>Letzte 30 Tage</option><option value="90">Letzte 90 Tage</option><option value="0">Alle Daten</option></select></div>
  <div id="stats"></div>
+ <p class="hint">Die Einordnung orientiert sich an den ESC/ESH-Kategorien und bewertet hier einzelne Messungen. Sie ist eine Orientierung und keine Diagnose. Bei Fragen sprich mit deinem Arzt.</p>
 </section>
 
 <section id="einst" class="pg">
  <div class="card">
-  <h2>Erinnerungen</h2>
+  <h2>Kalender-Erinnerungen</h2>
   <div id="times"></div>
-  <div class="row2" style="margin-top:10px"><input type="time" id="newTime" value="12:00"><button class="btn sec sm" id="addTime" style="width:100%">Uhrzeit hinzufügen</button></div>
-  <button class="btn sec" id="perm">Benachrichtigungen erlauben</button>
+  <div class="row2" style="margin-top:10px"><input type="time" id="newTime" value="12:00" aria-label="Neue Uhrzeit"><button class="btn sec sm" id="addTime" style="width:100%">Uhrzeit hinzufügen</button></div>
   <button class="btn" id="ics">Kalenderdatei (.ics) herunterladen</button>
-  <p class="hint">Die App erinnert nur, solange sie geöffnet ist. Die Kalenderdatei importierst du einmal in deinen Handy-Kalender, dann klingelt die Erinnerung auch bei geschlossenem Browser.</p>
+  <p class="hint">Die Kalenderdatei importierst du einmal in deinen Handy-Kalender. Danach erinnert dich der Kalender täglich zu den gewählten Uhrzeiten, auch wenn der Browser geschlossen ist. Wenn du die Zeiten später änderst und neu importierst, lösche vorher die alte Serie im Kalender, sonst klingelt es doppelt.</p>
  </div>
  <div class="card">
   <h2>Daten sichern</h2>
@@ -96,22 +95,48 @@ svg{width:100%;height:auto;display:block}svg text{fill:var(--mute);font-size:11p
   <button class="btn sec" id="imp">CSV importieren</button>
   <input type="file" id="file" accept=".csv,text/csv" hidden>
   <p class="hint" id="bk"></p>
-  <p class="hint">Die Daten liegen nur in diesem Browser. Wenn du Browserdaten löschst, sind sie weg, deshalb regelmäßig sichern.</p>
+  <p class="hint">Die Daten liegen nur in diesem Browser und werden nirgendwohin gesendet. Wenn du Browserdaten löschst, sind sie weg, deshalb regelmäßig sichern.</p>
  </div>
  <p class="hint">Die Einordnung der Werte ist eine Orientierung und keine Diagnose. Bei Fragen sprich mit deinem Arzt.</p>
 </section>
 </main>
-<div id="toast"></div>
+<div id="toast" role="status" aria-live="polite"></div>
 
 <script>
 const $=s=>document.querySelector(s),$$=s=>[...document.querySelectorAll(s)];
-let D={m:[],k:[],times:['07:00','19:00'],h:'',exp:0};
-try{Object.assign(D,JSON.parse(localStorage.getItem('bp1')||'{}'))}catch(e){}
-const save=()=>{try{localStorage.setItem('bp1',JSON.stringify(D))}catch(e){toast('Speichern im Browser nicht möglich')}};
+const esc=s=>String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const uid=()=>crypto.randomUUID?crypto.randomUUID():Date.now().toString(36)+Math.random().toString(36).slice(2);
+const minute=t=>Math.floor(t/60000)*60000;
+const ok=(v,a,b)=>Number.isFinite(v)&&v>=a&&v<=b;
+const ZONES=['Morgens','Mittags','Abends'];
 const DAY=864e5,pad=n=>String(n).padStart(2,'0');
+const zone=t=>{const h=new Date(t).getHours();return h<12?'Morgens':h<18?'Mittags':'Abends'};
+
+/* Laden mit Prüfung */
+let D={m:[],k:[],times:['07:00','19:00'],h:'',exp:0};
+(function load(){
+ let raw=null;
+ try{raw=localStorage.getItem('bp1')}catch(e){}
+ if(!raw)return;
+ try{
+  const o=JSON.parse(raw);
+  if(!Array.isArray(o.m)||!Array.isArray(o.k))throw 0;
+  D.m=o.m.filter(x=>x&&ok(x.s,1,400)&&ok(x.d,1,300)&&ok(x.p,1,300)&&Number.isFinite(x.t));
+  D.k=o.k.filter(x=>x&&ok(x.w,1,500)&&ok(x.h,50,260)&&Number.isFinite(x.t));
+  if(Array.isArray(o.times))D.times=o.times.filter(t=>/^\d\d:\d\d$/.test(t));
+  D.h=o.h||'';D.exp=+o.exp||0;
+  D.m.forEach(x=>{if(!ZONES.includes(x.z))x.z=zone(x.t)});
+  [...D.m,...D.k].forEach(x=>{if(!x.id)x.id=uid()});
+ }catch(e){
+  try{localStorage.setItem('bp1_defekt_'+Date.now(),raw)}catch(e2){}
+  setTimeout(()=>toast('Gespeicherte Daten waren beschädigt und wurden gesichert'),500);
+ }
+})();
+const save=()=>{try{localStorage.setItem('bp1',JSON.stringify(D))}catch(e){toast('Speichern im Browser nicht möglich')}};
+try{navigator.storage&&navigator.storage.persist&&navigator.storage.persist()}catch(e){}
+
 const fd=t=>new Date(t).toLocaleDateString('de-DE'),ft=t=>new Date(t).toLocaleTimeString('de-DE',{hour:'2-digit',minute:'2-digit'});
 const fmt=(v,n=0)=>v==null||isNaN(v)?'–':v.toLocaleString('de-DE',{minimumFractionDigits:n,maximumFractionDigits:n});
-const zone=t=>{const h=new Date(t).getHours();return h<12?'Morgens':h<18?'Mittags':'Abends'};
 let tt;function toast(m){const e=$('#toast');e.textContent=m;e.classList.add('on');clearTimeout(tt);tt=setTimeout(()=>e.classList.remove('on'),2600)}
 const bmiOf=(w,h)=>w/((h/100)**2);
 const bmiCat=b=>b<18.5?'Untergewicht':b<25?'Normalgewicht':b<30?'Übergewicht':'Adipositas';
@@ -119,144 +144,152 @@ const CATS=[['Optimal','#2a9d8f'],['Normal','#7fb77e'],['Hochnormal','#e0b43a'],
 const catBP=(s,d)=>{const a=s<120?0:s<130?1:s<140?2:s<160?3:s<180?4:5,b=d<80?0:d<85?1:d<90?2:d<100?3:d<110?4:5;return Math.max(a,b)};
 
 /* Tabs */
-$('#nav').onclick=e=>{const t=e.target.dataset.t;if(!t)return;$$('nav button').forEach(b=>b.classList.toggle('on',b.dataset.t===t));$$(".pg").forEach(s=>s.classList.toggle('on',s.id===t));render();if(t==='messen')$('#sys').focus()};
+$('#nav').onclick=e=>{const t=e.target.dataset.t;if(!t)return;
+ $$('nav button').forEach(b=>{const on=b.dataset.t===t;b.classList.toggle('on',on);b.setAttribute('aria-selected',on)});
+ $$('.pg').forEach(s=>s.classList.toggle('on',s.id===t));
+ render();if(t==='messen')$('#sys').focus()};
 
 /* Eingabe: Enter-Ablauf */
 const nextOf={sys:'dia',dia:'pul'};
 function go(id){
  if(!$('#'+id).value.trim())return;
  if(nextOf[id])$('#'+nextOf[id]).focus();
- else if($('#sys').value&&$('#dia').value)saveBP();
+ else if($$('#sys').value&&$$('#dia').value)saveBP();
 }
 ['sys','dia','pul'].forEach(id=>{
- const el=$('#'+id);
- /* PC-Enter sowie Enter/Weiter/Fertig auf Handy-Tastaturen */
- el.addEventListener('keydown',e=>{if(e.key==='Enter'||e.keyCode===13||e.key==='Go'||e.key==='Next'||e.key==='Done'){e.preventDefault();go(id)}});
+ const el=$('#'+id);let timer;
+ el.addEventListener('keydown',e=>{if(e.key==='Enter'){e.preventDefault();clearTimeout(timer);go(id)}});
  el.addEventListener('beforeinput',e=>{if(e.inputType==='insertLineBreak'){e.preventDefault();go(id)}});
- /* Fallback: Die Weiter-Taste mancher Tastaturen löst nur "change" aus.
-    Weiter springen nur, wenn der Fokus nicht absichtlich woanders hin gesetzt wurde. */
  el.addEventListener('input',()=>{
-  const v=el.value.replace(/\D/g,'');if(el.value!==v)el.value=v;
-  /* automatisch weiter, sobald der Wert vollständig sein muss */
-  const done=v.length>=3||(v.length===2&&(id==='dia'?+v>=20:+v[0]>=3));
-  if(!done)return;
-  if(id==='pul')$('#saveBP').focus();else $('#'+nextOf[id]).focus();
+  clearTimeout(timer);
+  const v=el.value.replace(/\D/g,'').slice(0,3);if(el.value!==v)el.value=v;
+  const full=v.length>=3,maybe=v.length===2&&(id==='dia'?+v>=20:+v[0]>=3);
+  if(!full&&!maybe)return;
+  /* Bei zwei Ziffern kurz warten, falls noch eine dritte folgt */
+  timer=setTimeout(()=>{
+   if(document.activeElement!==el)return;
+   if(id==='pul')$$('#saveBP').focus();else $$('#'+nextOf[id]).focus();
+  },full?0:400);
  });
- el.addEventListener('change',()=>setTimeout(()=>{
-  const a=document.activeElement;
-  if(a===document.body||a===el)go(id);
- },0));
 });
 $('#bpf').onsubmit=e=>{e.preventDefault();saveBP()};
+
+let saving=false;
 function saveBP(){
- const s=+$('#sys').value,d=+$('#dia').value,p=+$('#pul').value;
+ if(saving)return;
+ const s=+$$('#sys').value,d=+$$('#dia').value,p=+$('#pul').value;
  if(!s||!d||!p){toast('Bitte alle drei Werte eingeben');return}
+ saving=true;setTimeout(()=>saving=false,700);
+ if(s>=180||d>=120)alert('Sehr hoher Wert. Bei Beschwerden wie Brustschmerz, Atemnot, Sehstörungen oder Lähmungen sofort den Notruf 112 wählen. Sonst nach einigen Minuten Ruhe erneut messen und zeitnah ärztlichen Rat einholen.');
  if((s<=d||s<60||s>260||d<30||d>160||p<30||p>220)&&!confirm('Diese Werte sind ungewöhnlich ('+s+'/'+d+', Puls '+p+'). Trotzdem speichern?')){toast('Nicht gespeichert: Werte wirken ungewöhnlich');return}
- const w=$('#when').value,t=w?new Date(w).getTime():Date.now();
- D.m.push({t,s,d,p,z:zone(t)});save();
+ const w=$('#when').value,t=minute(w?new Date(w).getTime():Date.now());
+ if(!Number.isFinite(t)){toast('Ungültiger Zeitpunkt');return}
+ D.m.push({id:uid(),t,s,d,p,z:zone(t)});save();
  ['sys','dia','pul','when'].forEach(i=>$('#'+i).value='');
  toast('Gespeichert: '+s+'/'+d+', Puls '+p);render();$('#sys').focus();
 }
-function bodyUpd(){const w=parseFloat($('#w').value.replace(',','.')),h=+$('#h').value;
+
+/* Körperdaten */
+const parseW=()=>parseFloat($('#w').value.replace(',','.'));
+function bodyUpd(){const w=parseW(),h=+$('#h').value;
  $('#bmi').textContent=w&&h?'BMI: '+fmt(bmiOf(w,h),1)+' ('+bmiCat(bmiOf(w,h))+')':'BMI: –'}
-$('#w').oninput=$('#h').oninput=bodyUpd;
+$$('#w').oninput=$$('#h').oninput=bodyUpd;
 $('#saveBody').onclick=()=>{
- const w=parseFloat($('#w').value.replace(',','.')),h=+$('#h').value;
+ const w=parseW(),h=+$('#h').value;
  if(!w||!h){toast('Bitte Gewicht und Größe eingeben');return}
  if((w<20||w>300||h<100||h>230)&&!confirm('Gewicht oder Größe wirken ungewöhnlich. Trotzdem speichern?'))return;
- const now=Date.now(),day=fd(now);
+ const now=minute(Date.now()),day=fd(now);
  D.k=D.k.filter(k=>fd(k.t)!==day);
- D.k.push({t:now,w,h,b:+bmiOf(w,h).toFixed(2)});D.h=h;save();
+ D.k.push({id:uid(),t:now,w,h,b:+bmiOf(w,h).toFixed(2)});D.h=h;save();
  toast('Körperdaten gespeichert');render();
 };
 function fillBody(){
  const last=[...D.k].sort((a,b)=>b.t-a.t)[0];
- if(document.activeElement!==$('#w'))$('#w').value=last?String(last.w).replace('.',','):'';
- if(document.activeElement!==$('#h'))$('#h').value=last?last.h:(D.h||'');
+ if(document.activeElement!==$$('#w'))$$('#w').value=last?String(last.w).replace('.',','):'';
+ if(document.activeElement!==$$('#h'))$$('#h').value=last?last.h:(D.h||'');
  bodyUpd();
 }
 
 /* Listen */
 const merged=()=>[...D.m.map(x=>({...x,ty:'m'})),...D.k.map(x=>({...x,ty:'k'}))].sort((a,b)=>b.t-a.t);
-const line=x=>x.ty==='m'?`<b>${x.s}/${x.d}</b> mmHg, Puls ${x.p}`:`<b>${fmt(x.w,1)} kg</b>, ${x.h} cm, BMI ${fmt(x.b,1)}`;
-function rows(arr,del){return arr.length?arr.map(x=>`<div class="item"><div>${line(x)}<small>${fd(x.t)}, ${ft(x.t)} Uhr${x.ty==='m'?', '+x.z:''}</small></div>${del?`<button class="btn sec sm" data-ty="${x.ty}" data-t="${x.t}">Löschen</button>`:''}</div>`).join(''):'<p class="empty">Noch keine Einträge. Gib oben deine erste Messung ein.</p>'}
+const line=x=>x.ty==='m'?`<b>$${fmt(x.s)}/$${fmt(x.d)}</b> mmHg, Puls $${fmt(x.p)}`:`<b>$${fmt(x.w,1)} kg</b>, $${fmt(x.h)} cm, BMI $${fmt(x.b,1)}`;
+function rows(arr,del){return arr.length?arr.map(x=>`<div class="item"><div>$${line(x)}<small>$${fd(x.t)}, $${ft(x.t)} Uhr$${x.ty==='m'?', '+esc(x.z):''}</small></div>\${del?`<button class="btn sec sm" data-ty="\${x.ty}" data-id="${esc(x.id)}">Löschen</button>`:''}</div>`).join(''):'<p class="empty">Noch keine Einträge. Gib oben deine erste Messung ein.</p>'}
 $('#list').onclick=e=>{const b=e.target.closest('button');if(!b)return;
  if(!confirm('Diesen Eintrag löschen?'))return;
- const ty=b.dataset.ty,t=+b.dataset.t;
- if(ty==='m')D.m=D.m.filter(x=>x.t!==t);else D.k=D.k.filter(x=>x.t!==t);
+ const ty=b.dataset.ty,id=b.dataset.id;
+ if(ty==='m')D.m=D.m.filter(x=>x.id!==id);else D.k=D.k.filter(x=>x.id!==id);
  save();render();toast('Gelöscht')};
 
-/* Statistik */
+ /* Statistik */
 const agg=a=>a.length?{n:a.length,avg:a.reduce((s,v)=>s+v,0)/a.length,min:Math.min(...a),max:Math.max(...a)}:null;
-function mavg(pts){return pts.map(([t])=>{const w=pts.filter(q=>q[0]<=t&&q[0]>t-7*DAY);return[t,w.reduce((s,q)=>s+q[1],0)/w.length]})}
-function chart(series,dec=0){
+/* 7-Tage-Durchschnitt, linear (Punkte müssen aufsteigend sortiert sein) */
+function mavg(pts){
+ let lo=0,sum=0;
+ return pts.map(([t,v],i)=>{sum+=v;while(pts[lo][0]<=t-7*DAY){sum-=pts[lo][1];lo++}return[t,sum/(i-lo+1)]});
+}
+function chart(series,label,dec=0){
  const all=series.flatMap(s=>s.pts);if(!all.length)return'<p class="empty">Keine Daten im Zeitraum.</p>';
  const W=600,H=190;let t0=Math.min(...all.map(p=>p[0])),t1=Math.max(...all.map(p=>p[0])),v0=Math.min(...all.map(p=>p[1])),v1=Math.max(...all.map(p=>p[1]));
  if(t1===t0)t1=t0+DAY;if(v1===v0){v0-=1;v1+=1}const pd=(v1-v0)*.1;v0-=pd;v1+=pd;
  const x=t=>44+(t-t0)/(t1-t0)*(W-56),y=v=>H-26-(v-v0)/(v1-v0)*(H-42);
- let g=`<line x1="44" x2="${W-12}" y1="${y(v0)}" y2="${y(v0)}" stroke="var(--line)"/><line x1="44" x2="${W-12}" y1="${y(v1)}" y2="${y(v1)}" stroke="var(--line)"/>
- <text x="40" y="${y(v1)+4}" text-anchor="end">${fmt(v1,dec)}</text><text x="40" y="${y(v0)+4}" text-anchor="end">${fmt(v0,dec)}</text>
- <text x="44" y="${H-6}">${fd(t0)}</text><text x="${W-12}" y="${H-6}" text-anchor="end">${fd(t1)}</text>`;
+ let g=`<line x1="44" x2="\${W-12}" y1="\${y(v0)}" y2="\${y(v0)}" stroke="var(--line)"/><line x1="44" x2="\${W-12}" y1="\${y(v1)}" y2="\${y(v1)}" stroke="var(--line)"/>
+ <text x="40" y="\${y(v1)+4}" text-anchor="end">\${fmt(v1,dec)}</text><text x="40" y="\${y(v0)+4}" text-anchor="end">\${fmt(v0,dec)}</text>
+ <text x="44" y="\${H-6}">\${fd(t0)}</text><text x="\${W-12}" y="\${H-6}" text-anchor="end">${fd(t1)}</text>`;
  series.forEach(s=>{
-  g+=s.pts.map(p=>`<circle cx="${x(p[0])}" cy="${y(p[1])}" r="3" fill="${s.c}" opacity=".4"/>`).join('');
-  if(s.pts.length>1)g+=`<polyline fill="none" stroke="${s.c}" stroke-width="2.5" stroke-linejoin="round" points="${mavg(s.pts).map(p=>x(p[0])+','+y(p[1])).join(' ')}"/>`});
- return`<svg viewBox="0 0 ${W} ${H}" role="img">${g}</svg><div class="leg">${series.map(s=>`<span><i style="background:${s.c}"></i>${s.n}</span>`).join('')}<span>Punkte: Messungen, Linie: 7-Tage-Durchschnitt</span></div>`;
+  g+=s.pts.map(p=>`<circle cx="\${x(p[0])}" cy="\${y(p[1])}" r="3" fill="${s.c}" opacity=".4"/>`).join('');
+  if(s.pts.length>1)g+=`<polyline fill="none" stroke="\${s.c}" stroke-width="2.5" stroke-linejoin="round" points="\${mavg(s.pts).map(p=>x(p[0])+','+y(p[1])).join(' ')}"/>`});
+ return`<svg viewBox="0 0 $${W} $${H}" role="img" aria-label="$${esc(label)}: $${all.length} Messpunkte, Werte von $${fmt(Math.min(...all.map(p=>p[1])),dec)} bis $${fmt(Math.max(...all.map(p=>p[1])),dec)}">\${g}</svg><div class="leg">\${series.map(s=>`<span><i style="background:\${s.c}"></i>\${esc(s.n)}</span>`).join('')}<span>Punkte: Messungen, Linie: 7-Tage-Durchschnitt</span></div>`;
 }
+const signed=(v,n)=>v.toLocaleString('de-DE',{minimumFractionDigits:n,maximumFractionDigits:n,signDisplay:'always'});
 function stats(){
  const days=+$('#per').value,c=days?Date.now()-days*DAY:0;
  const m=D.m.filter(x=>x.t>=c).sort((a,b)=>a.t-b.t),k=D.k.filter(x=>x.t>=c).sort((a,b)=>a.t-b.t);
  if(!m.length&&!k.length){$('#stats').innerHTML='<div class="card"><p class="empty">Im gewählten Zeitraum gibt es keine Daten.</p></div>';return}
  const defs=[['Systolisch',m.map(x=>x.s),0],['Diastolisch',m.map(x=>x.d),0],['Puls',m.map(x=>x.p),0],['Pulsdruck',m.map(x=>x.s-x.d),0],['Gewicht (kg)',k.map(x=>x.w),1],['BMI',k.map(x=>x.b),1]];
  let h=`<div class="card"><h2>Kennzahlen</h2><table><tr><th></th><th>Ø</th><th>Min</th><th>Max</th><th>Anz.</th></tr>`+
-  defs.map(([n,a,d])=>{const g=agg(a);return g?`<tr><td>${n}</td><td>${fmt(g.avg,d)}</td><td>${fmt(g.min,d)}</td><td>${fmt(g.max,d)}</td><td>${g.n}</td></tr>`:''}).join('')+`</table>`;
- if(k.length>1)h+=`<p class="hint">Gewichtsänderung im Zeitraum: <b>${fmt(k[k.length-1].w-k[0].w,1)} kg</b></p>`;
+  defs.map(([n,a,d])=>{const g=agg(a);return g?`<tr><td>$${n}</td><td>$${fmt(g.avg,d)}</td><td>$${fmt(g.min,d)}</td><td>$${fmt(g.max,d)}</td><td>${g.n}</td></tr>`:''}).join('')+`</table>`;
+ if(k.length>1)h+=`<p class="hint">Gewichtsänderung im Zeitraum: <b>${signed(k[k.length-1].w-k[0].w,1)} kg</b></p>`;
  h+=`</div>`;
  if(m.length){
-  const z=n=>{const a=m.filter(x=>x.z===n);return a.length?`<tr><td>${n}</td><td>${fmt(agg(a.map(x=>x.s)).avg)}/${fmt(agg(a.map(x=>x.d)).avg)}</td><td>${fmt(agg(a.map(x=>x.p)).avg)}</td><td>${a.length}</td></tr>`:''};
-  h+=`<div class="card"><h2>Tageszeiten</h2><table><tr><th></th><th>Ø Blutdruck</th><th>Ø Puls</th><th>Anz.</th></tr>${z('Morgens')}${z('Mittags')}${z('Abends')}</table></div>`;
+  const z=n=>{const a=m.filter(x=>x.z===n);return a.length?`<tr><td>$${n}</td><td>$${fmt(agg(a.map(x=>x.s)).avg)}/$${fmt(agg(a.map(x=>x.d)).avg)}</td><td>$${fmt(agg(a.map(x=>x.p)).avg)}</td><td>${a.length}</td></tr>`:''};
+  h+=`<div class="card"><h2>Tageszeiten</h2><table><tr><th></th><th>Ø Blutdruck</th><th>Ø Puls</th><th>Anz.</th></tr>$${z('Morgens')}$${z('Mittags')}${z('Abends')}</table></div>`;
   const cnt=CATS.map(()=>0);m.forEach(x=>cnt[catBP(x.s,x.d)]++);
-  h+=`<div class="card"><h2>Einordnung der Messungen</h2><div class="bar">${cnt.map((n,i)=>n?`<div style="flex:${n};background:${CATS[i][1]}"></div>`:'').join('')}</div><div class="leg">${cnt.map((n,i)=>n?`<span><i style="background:${CATS[i][1]}"></i>${CATS[i][0]}: ${n} (${Math.round(n/m.length*100)} %)</span>`:'').join('')}</div></div>`;
-  h+=`<div class="card"><h2>Blutdruck im Verlauf</h2>${chart([{n:'Systolisch',c:'#2f6fc0',pts:m.map(x=>[x.t,x.s])},{n:'Diastolisch',c:'#2a9d8f',pts:m.map(x=>[x.t,x.d])}])}</div>`;
-  h+=`<div class="card"><h2>Puls im Verlauf</h2>${chart([{n:'Puls',c:'#c98a0b',pts:m.map(x=>[x.t,x.p])}])}</div>`;
+  h+=`<div class="card"><h2>Einordnung der Messungen</h2><div class="bar">\${cnt.map((n,i)=>n?`<div style="flex:\${n};background:\${CATS[i][1]}"></div>`:'').join('')}</div><div class="leg">\${cnt.map((n,i)=>n?`<span><i style="background:\${CATS[i][1]}"></i>\${CATS[i][0]}: $${n} ($${Math.round(n/m.length*100)} %)</span>`:'').join('')}</div></div>`;
+  h+=`<div class="card"><h2>Blutdruck im Verlauf</h2>${chart([{n:'Systolisch',c:'#2f6fc0',pts:m.map(x=>[x.t,x.s])},{n:'Diastolisch',c:'#2a9d8f',pts:m.map(x=>[x.t,x.d])}],'Blutdruck im Verlauf')}</div>`;
+  h+=`<div class="card"><h2>Puls im Verlauf</h2>${chart([{n:'Puls',c:'#c98a0b',pts:m.map(x=>[x.t,x.p])}],'Puls im Verlauf')}</div>`;
  }
  if(k.length){
-  h+=`<div class="card"><h2>Gewicht im Verlauf</h2>${chart([{n:'Gewicht (kg)',c:'#8a5cc0',pts:k.map(x=>[x.t,x.w])}],1)}</div>`;
-  h+=`<div class="card"><h2>BMI im Verlauf</h2>${chart([{n:'BMI',c:'#c0507a',pts:k.map(x=>[x.t,x.b])}],1)}</div>`;
+  h+=`<div class="card"><h2>Gewicht im Verlauf</h2>${chart([{n:'Gewicht (kg)',c:'#8a5cc0',pts:k.map(x=>[x.t,x.w])}],'Gewicht im Verlauf',1)}</div>`;
+  h+=`<div class="card"><h2>BMI im Verlauf</h2>${chart([{n:'BMI',c:'#c0507a',pts:k.map(x=>[x.t,x.b])}],'BMI im Verlauf',1)}</div>`;
  }
  $('#stats').innerHTML=h;
 }
 $('#per').onchange=stats;
 
-/* Erinnerungen */
+/* Kalender-Uhrzeiten */
 function timesUI(){
  D.times.sort();
- $('#times').innerHTML=D.times.length?D.times.map((t,i)=>`<div class="item"><b>${t} Uhr</b><button class="btn sec sm" data-i="${i}">Entfernen</button></div>`).join(''):'<p class="empty">Keine Erinnerungszeiten eingestellt.</p>';
+ \$('#times').innerHTML=D.times.length?D.times.map((t,i)=>`<div class="item"><b>\${esc(t)} Uhr</b><button class="btn sec sm" data-i="${i}">Entfernen</button></div>`).join(''):'<p class="empty">Keine Uhrzeiten eingestellt.</p>';
 }
-$('#times').onclick=e=>{const i=e.target.dataset.i;if(i==null)return;D.times.splice(+i,1);save();timesUI();toast('Entfernt')};
-$('#addTime').onclick=()=>{const v=$('#newTime').value;if(!v)return;if(!D.times.includes(v))D.times.push(v);save();timesUI()};
-$('#perm').onclick=async()=>{if(!('Notification' in window)){toast('Dieser Browser unterstützt keine Benachrichtigungen');return}
- const r=await Notification.requestPermission();toast(r==='granted'?'Benachrichtigungen erlaubt':'Nicht erlaubt')};
-const fired=new Set();
-function check(){
- const n=new Date(),hm=pad(n.getHours())+':'+pad(n.getMinutes()),key=fd(n)+hm;
- if(D.times.includes(hm)&&!fired.has(key)){fired.add(key);
-  banner('Zeit zum Messen ('+hm+' Uhr)');
-  try{if(Notification.permission==='granted')new Notification('Blutdruck messen',{body:'Es ist '+hm+' Uhr.'})}catch(e){}}
-}
-function banner(msg){$('#banner').innerHTML=`<div class="banner"><span>${msg}</span><button onclick="this.parentNode.remove()">OK</button></div>`}
-setInterval(check,15000);
+$('#times').onclick=e=>{const b=e.target.closest('button');if(!b)return;D.times.splice(+b.dataset.i,1);save();timesUI();toast('Entfernt')};
+$$('#addTime').onclick=()=>{const v=$$('#newTime').value;if(!v)return;if(!D.times.includes(v))D.times.push(v);save();timesUI()};
+
 $('#ics').onclick=()=>{
  if(!D.times.length){toast('Erst Uhrzeiten hinzufügen');return}
- const n=new Date(),d0=n.getFullYear()+pad(n.getMonth()+1)+pad(n.getDate()),st=n.getFullYear()+pad(n.getMonth()+1)+pad(n.getDate())+'T'+pad(n.getHours())+pad(n.getMinutes())+'00';
- let s=['BEGIN:VCALENDAR','VERSION:2.0','PRODID:-//Blutdruck-Tagebuch//DE','CALSCALE:GREGORIAN'];
- D.times.forEach((t,i)=>{const hm=t.replace(':','')+'00';
-  s.push('BEGIN:VEVENT','UID:bp'+i+'-'+d0+'@blutdruck-tagebuch','DTSTAMP:'+st+'Z'.replace('Z',''),'DTSTART:'+d0+'T'+hm,'DTEND:'+d0+'T'+hm,'RRULE:FREQ=DAILY','SUMMARY:Blutdruck messen','BEGIN:VALARM','ACTION:DISPLAY','DESCRIPTION:Blutdruck messen','TRIGGER:PT0M','END:VALARM','END:VEVENT')});
- s.push('END:VCALENDAR');dl('blutdruck-erinnerungen.ics',s.join('\r\n'),'text/calendar');
+ const n=new Date(),d0=n.getFullYear()+pad(n.getMonth()+1)+pad(n.getDate()),
+  stamp=n.toISOString().replace(/[-:]/g,'').replace(/\.\d+/,'');
+ const s=['BEGIN:VCALENDAR','VERSION:2.0','PRODID:-//Blutdruck-Tagebuch//DE','CALSCALE:GREGORIAN'];
+ D.times.forEach(t=>{
+  s.push('BEGIN:VEVENT','UID:bp-'+t.replace(':','')+'-'+d0+'@blutdruck-tagebuch',
+   'DTSTAMP:'+stamp,'DTSTART:'+d0+'T'+t.replace(':','')+'00','DURATION:PT5M','RRULE:FREQ=DAILY',
+   'SUMMARY:Blutdruck messen','BEGIN:VALARM','ACTION:DISPLAY','DESCRIPTION:Blutdruck messen','TRIGGER:PT0M','END:VALARM','END:VEVENT')});
+ s.push('END:VCALENDAR');
+ dl('blutdruck-erinnerungen.ics',s.join('\r\n'),'text/calendar');
  toast('Datei heruntergeladen: im Kalender öffnen oder importieren');
 };
 
 /* CSV */
-function dl(name,txt,type){const a=document.createElement('a');a.href=URL.createObjectURL(new Blob([txt],{type:type+';charset=utf-8'}));a.download=name;document.body.appendChild(a);a.click();a.remove()}
+function dl(name,txt,type){const a=document.createElement('a');const u=URL.createObjectURL(new Blob([txt],{type:type+';charset=utf-8'}));a.href=u;a.download=name;document.body.appendChild(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(u),10000)}
 const nm=v=>String(v).replace('.',',');
 $('#csv').onclick=()=>{
  if(!D.m.length&&!D.k.length){toast('Noch keine Daten vorhanden');return}
@@ -266,18 +299,43 @@ $('#csv').onclick=()=>{
  dl('blutdruck-daten-'+new Date().toISOString().slice(0,10)+'.csv','\ufeff'+r.join('\r\n'),'text/csv');
  D.exp=Date.now();save();bk();toast('CSV gespeichert');
 };
-$('#imp').onclick=()=>$('#file').click();
+$$('#imp').onclick=()=>$$('#file').click();
 $('#file').onchange=async e=>{
  const f=e.target.files[0];if(!f)return;
- const L=(await f.text()).replace(/^\ufeff/,'').split(/\r?\n/).filter(Boolean).slice(1);let a=0;
+ let txt;try{txt=await f.text()}catch(err){toast('Datei konnte nicht gelesen werden');return}
+ const L=txt.replace(/^\ufeff/,'').split(/\r?\n/).filter(Boolean).slice(1);
+ let a=0,skipped=0,dup=0;
  const num=v=>parseFloat(String(v).replace(',','.'));
- L.forEach(l=>{const c=l.split(';');const dm=(c[1]||'').match(/(\d+)\.(\d+)\.(\d+)/),tm=(c[2]||'').match(/(\d+):(\d+)/);if(!dm||!tm)return;
-  const t=new Date(+dm[3],dm[2]-1,+dm[1],+tm[1],+tm[2]).getTime();
-  if(c[0]==='Blutdruck'&&!D.m.some(x=>x.t===t)){D.m.push({t,s:+c[3],d:+c[4],p:+c[5],z:c[6]||zone(t)});a++}
-  else if(c[0]==='Körper'&&!D.k.some(x=>x.t===t)){D.k.push({t,w:num(c[7]),h:+c[8],b:num(c[9])});a++}});
- save();render();e.target.value='';toast(a+' Einträge importiert');
+ L.forEach(l=>{
+  const c=l.split(';').map(v=>v.replace(/^"|"$/g,'').trim());
+  const dm=(c[1]||'```javascript
+').match(/^(\d{1,2})\.(\d{1,2})\.(\d{4})$$/),tm=(c[2]||'').match(/^(\d{1,2}):(\d{2})$$/);
+  if(!dm||!tm){skipped++;return}
+  const t=minute(new Date(+dm[3],dm[2]-1,+dm[1],+tm[1],+tm[2]).getTime());
+  if(!Number.isFinite(t)){skipped++;return}
+  if(c[0]==='Blutdruck'){
+   const s=+c[3],d=+c[4],p=+c[5];
+   if(!ok(s,60,260)||!ok(d,30,160)||!ok(p,30,220)){skipped++;return}
+   if(D.m.some(x=>x.t===t&&x.s===s&&x.d===d&&x.p===p)){dup++;return}
+   D.m.push({id:uid(),t,s,d,p,z:ZONES.includes(c[6])?c[6]:zone(t)});a++;
+  }else if(c[0]==='Körper'){
+   const w=num(c[7]),h=+c[8];
+   if(!ok(w,20,300)||!ok(h,100,230)){skipped++;return}
+   if(D.k.some(x=>x.t===t)){dup++;return}
+   D.k.push({id:uid(),t,w,h,b:+bmiOf(w,h).toFixed(2)});a++;
+  }else skipped++;
+ });
+ save();render();e.target.value='';
+ toast(a+' importiert'+(dup?', '+dup+' bereits vorhanden':'')+(skipped?', '+skipped+' ungültig übersprungen':''));
 };
-function bk(){$('#bk').textContent=D.exp?'Letzte Sicherung: '+fd(D.exp)+' (vor '+Math.floor((Date.now()-D.exp)/DAY)+' Tagen)':'Noch keine Sicherung erstellt.'}
+function bk(){
+ if(!D.exp){$('#bk').textContent='Noch keine Sicherung erstellt.';return}
+ const days=Math.floor((Date.now()-D.exp)/DAY);
+ $('#bk').textContent='Letzte Sicherung: '+fd(D.exp)+(days<1?' (heute)':days===1?' (gestern)':' (vor '+days+' Tagen)')+(days>=14?'. Zeit für eine neue Sicherung.':'');
+}
+
+/* Mehrere Tabs: bei Änderung neu laden */
+window.addEventListener('storage',e=>{if(e.key==='bp1')location.reload()});
 
 /* Render */
 function render(){
@@ -285,10 +343,10 @@ function render(){
  $('#recent').innerHTML=rows(r.slice(0,3),false);
  $('#list').innerHTML=rows(r,true);
  fillBody();stats();timesUI();bk();
- const td=fd(Date.now());
- if(!D.m.some(x=>fd(x.t)===td)&&!$('#banner').innerHTML)banner('Heute noch keine Blutdruckmessung');
 }
-render();$('#sys').focus();check();
+render();$('#sys').focus();
 </script>
 </body>
 </html>
+ 
+
