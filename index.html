@@ -25,6 +25,11 @@ input:focus,select:focus,button:focus-visible{outline:3px solid var(--acc);outli
 .btn{font:inherit;font-weight:bold;padding:14px 18px;border-radius:10px;border:0;background:var(--acc);color:var(--bg);cursor:pointer;width:100%;margin-top:12px}
 .btn.sec{background:var(--acc2);color:var(--ink);border:2px solid var(--line)}
 .btn.sm{width:auto;padding:8px 12px;margin:0;font-size:.85rem}
+.nrow{display:flex;gap:8px}.nrow input{flex:1}.nrow .btn{margin:0;width:56px;font-size:1.1rem;padding:8px}
+#noteList{border:2px solid var(--line);border-radius:10px;margin-top:6px;background:var(--bg);max-height:240px;overflow:auto}
+#noteList div{display:flex;justify-content:space-between;align-items:center;border-bottom:1px solid var(--line)}
+#noteList div:last-child{border:0}#noteList span{flex:1;padding:12px 10px;cursor:pointer}
+#noteList button{background:none;border:0;color:var(--mute);font-size:1.3rem;padding:8px 14px;cursor:pointer}
 .hint{color:var(--mute);font-size:.85rem;margin:8px 0 0}
 .bmi{font-size:1.1rem;margin-top:10px;font-weight:bold}
 .item{display:flex;justify-content:space-between;align-items:center;gap:8px;padding:10px 0;border-bottom:1px solid var(--line)}
@@ -55,7 +60,10 @@ svg{width:100%;height:auto;display:block}svg text{fill:var(--mute);font-size:11p
    <div><label for="dia">Diastolisch</label><input id="dia" inputmode="numeric" autocomplete="off" enterkeyhint="next"></div>
    <div><label for="pul">Puls</label><input id="pul" inputmode="numeric" autocomplete="off" enterkeyhint="done"></div>
   </div>
-  <p class="hint">Mit Enter zum nächsten Feld. Enter im Pulsfeld speichert.</p>
+  <div style="margin-top:12px"><label for="note">Bemerkung (optional)</label>
+   <div class="nrow"><input id="note" maxlength="80" placeholder="z. B. nach dem Sport" autocomplete="off"><button type="button" class="btn sec" id="noteBtn" aria-label="Gespeicherte Bemerkungen anzeigen">▾</button></div>
+   <div id="noteList" hidden></div></div>
+  <p class="hint">Mit Enter zum nächsten Feld. Enter im Pulsfeld speichert. Eine Bemerkung kannst du vor dem Speichern eintragen oder aus der Liste wählen.</p>
   <details style="margin-top:10px"><summary>Zeitpunkt ändern</summary><label for="when" style="margin-top:8px">Datum und Uhrzeit</label><input id="when" type="datetime-local"></details>
   <button class="btn" id="saveBP" type="submit">Messung speichern</button></form>
  </div>
@@ -102,7 +110,7 @@ svg{width:100%;height:auto;display:block}svg text{fill:var(--mute);font-size:11p
 
 <script>
 const $=s=>document.querySelector(s),$$=s=>[...document.querySelectorAll(s)];
-let D={m:[],k:[],times:['07:00','19:00'],h:'',exp:0};
+let D={m:[],k:[],times:['07:00','19:00'],h:'',exp:0,notes:[]};
 try{Object.assign(D,JSON.parse(localStorage.getItem('bp1')||'{}'))}catch(e){}
 const save=()=>{try{localStorage.setItem('bp1',JSON.stringify(D))}catch(e){toast('Speichern im Browser nicht möglich')}};
 const DAY=864e5,pad=n=>String(n).padStart(2,'0');
@@ -110,6 +118,7 @@ const fd=t=>new Date(t).toLocaleDateString('de-DE'),ft=t=>new Date(t).toLocaleTi
 const fmt=(v,n=0)=>v==null||isNaN(v)?'–':v.toLocaleString('de-DE',{minimumFractionDigits:n,maximumFractionDigits:n});
 const zone=t=>{const h=new Date(t).getHours();return h<12?'Morgens':h<18?'Mittags':'Abends'};
 let tt;function toast(m){const e=$('#toast');e.textContent=m;e.classList.add('on');clearTimeout(tt);tt=setTimeout(()=>e.classList.remove('on'),2600)}
+const esc=s=>String(s).replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
 const bmiOf=(w,h)=>w/((h/100)**2);
 const bmiCat=b=>b<18.5?'Untergewicht':b<25?'Normalgewicht':b<30?'Übergewicht':'Adipositas';
 const CATS=[['Optimal','#2a9d8f'],['Normal','#7fb77e'],['Hochnormal','#e0b43a'],['Erhöht (Grad 1)','#e08a3a'],['Erhöht (Grad 2)','#d0583a'],['Stark erhöht (Grad 3)','#8e2a3a']];
@@ -150,8 +159,9 @@ function saveBP(){
  if(!s||!d||!p){toast('Bitte alle drei Werte eingeben');return}
  if((s<=d||s<60||s>260||d<30||d>160||p<30||p>220)&&!confirm('Diese Werte sind ungewöhnlich ('+s+'/'+d+', Puls '+p+'). Trotzdem speichern?')){toast('Nicht gespeichert: Werte wirken ungewöhnlich');return}
  const w=$('#when').value,t=w?new Date(w).getTime():Date.now();
- D.m.push({t,s,d,p,z:zone(t)});save();
- ['sys','dia','pul','when'].forEach(i=>$('#'+i).value='');
+ const n=$('#note').value.trim(),e={t,s,d,p,z:zone(t)};if(n){e.n=n;D.notes=[n,...D.notes.filter(x=>x!==n)].slice(0,20)}
+ D.m.push(e);save();$('#noteList').hidden=true;
+ ['sys','dia','pul','when','note'].forEach(i=>$('#'+i).value='');
  toast('Gespeichert: '+s+'/'+d+', Puls '+p);render();$('#sys').focus();
 }
 function bodyUpd(){const w=parseFloat($('#w').value.replace(',','.')),h=+$('#h').value;
@@ -173,9 +183,16 @@ function fillBody(){
  bodyUpd();
 }
 
+/* Bemerkungs-Register */
+function noteUI(){$('#noteList').innerHTML=D.notes.length?D.notes.map((n,i)=>`<div><span data-i="${i}">${esc(n)}</span><button type="button" data-d="${i}" aria-label="Entfernen">×</button></div>`).join(''):'<div><span style="color:var(--mute);cursor:default">Noch keine gespeicherten Bemerkungen</span></div>'}
+$('#noteBtn').onclick=()=>{const L=$('#noteList');if(L.hidden){noteUI();L.hidden=false}else L.hidden=true};
+$('#noteList').onclick=e=>{const i=e.target.dataset.i,d=e.target.dataset.d;
+ if(i!=null){$('#note').value=D.notes[+i];$('#noteList').hidden=true}
+ else if(d!=null){D.notes.splice(+d,1);save();noteUI()}};
+
 /* Listen */
 const merged=()=>[...D.m.map(x=>({...x,ty:'m'})),...D.k.map(x=>({...x,ty:'k'}))].sort((a,b)=>b.t-a.t);
-const line=x=>x.ty==='m'?`<b>${x.s}/${x.d}</b> mmHg, Puls ${x.p}`:`<b>${fmt(x.w,1)} kg</b>, ${x.h} cm, BMI ${fmt(x.b,1)}`;
+const line=x=>x.ty==='m'?`<b>${x.s}/${x.d}</b> mmHg, Puls ${x.p}${x.n?`, <i>${esc(x.n)}</i>`:''}`:`<b>${fmt(x.w,1)} kg</b>, ${x.h} cm, BMI ${fmt(x.b,1)}`;
 function rows(arr,del){return arr.length?arr.map(x=>`<div class="item"><div>${line(x)}<small>${fd(x.t)}, ${ft(x.t)} Uhr${x.ty==='m'?', '+x.z:''}</small></div>${del?`<button class="btn sec sm" data-ty="${x.ty}" data-t="${x.t}">Löschen</button>`:''}</div>`).join(''):'<p class="empty">Noch keine Einträge. Gib oben deine erste Messung ein.</p>'}
 $('#list').onclick=e=>{const b=e.target.closest('button');if(!b)return;
  if(!confirm('Diesen Eintrag löschen?'))return;
@@ -246,9 +263,9 @@ function dl(name,txt,type){const a=document.createElement('a');a.href=URL.create
 const nm=v=>String(v).replace('.',',');
 $('#csv').onclick=()=>{
  if(!D.m.length&&!D.k.length){toast('Noch keine Daten vorhanden');return}
- const r=['Typ;Datum;Uhrzeit;Systolisch;Diastolisch;Puls;Tageszeit;Gewicht;Groesse;BMI'];
+ const r=['Typ;Datum;Uhrzeit;Systolisch;Diastolisch;Puls;Tageszeit;Gewicht;Groesse;BMI;Bemerkung'];
  [...merged()].reverse().forEach(x=>{const d=fd(x.t),t=ft(x.t);
-  r.push(x.ty==='m'?['Blutdruck',d,t,x.s,x.d,x.p,x.z,'','',''].join(';'):['Körper',d,t,'','','','',nm(x.w),x.h,nm(x.b)].join(';'))});
+  r.push(x.ty==='m'?['Blutdruck',d,t,x.s,x.d,x.p,x.z,'','','',(x.n||'').replace(/[;\r\n]+/g,', ')].join(';'):['Körper',d,t,'','','','',nm(x.w),x.h,nm(x.b),''].join(';'))});
  dl('blutdruck-daten-'+new Date().toISOString().slice(0,10)+'.csv','\ufeff'+r.join('\r\n'),'text/csv');
  D.exp=Date.now();save();bk();toast('CSV gespeichert');
 };
@@ -259,7 +276,7 @@ $('#file').onchange=async e=>{
  const num=v=>parseFloat(String(v).replace(',','.'));
  L.forEach(l=>{const c=l.split(';');const dm=(c[1]||'').match(/(\d+)\.(\d+)\.(\d+)/),tm=(c[2]||'').match(/(\d+):(\d+)/);if(!dm||!tm)return;
   const t=new Date(+dm[3],dm[2]-1,+dm[1],+tm[1],+tm[2]).getTime();
-  if(c[0]==='Blutdruck'&&!D.m.some(x=>x.t===t)){D.m.push({t,s:+c[3],d:+c[4],p:+c[5],z:c[6]||zone(t)});a++}
+  if(c[0]==='Blutdruck'&&!D.m.some(x=>x.t===t)){const n=(c[10]||'').trim(),e={t,s:+c[3],d:+c[4],p:+c[5],z:c[6]||zone(t)};if(n){e.n=n;if(!D.notes.includes(n))D.notes.push(n);D.notes=D.notes.slice(0,20)}D.m.push(e);a++}
   else if(c[0]==='Körper'&&!D.k.some(x=>x.t===t)){D.k.push({t,w:num(c[7]),h:+c[8],b:num(c[9])});a++}});
  save();render();e.target.value='';toast(a+' Einträge importiert');
 };
@@ -272,6 +289,11 @@ function render(){
  $('#list').innerHTML=rows(r,true);
  fillBody();stats();timesUI();bk();
 }
+/* Handy-Browser öffnen die Tastatur nur nach einer Berührung: erster Tipp auf eine freie Stelle fokussiert Systolisch */
+document.addEventListener('pointerup',e=>{
+ if(e.target.closest('input,button,select,summary,label,a'))return;
+ if($('#messen').classList.contains('on'))$('#sys').focus();
+},{once:true});
 render();$('#sys').focus();
 </script>
 </body>
